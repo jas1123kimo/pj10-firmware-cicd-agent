@@ -1,0 +1,27 @@
+name: Firmware CI
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test compile, retry, rollback and approval
+        run: python3 -m unittest discover -s tests -v
+      - name: Replay PJ6 through PJ9 and check the handoff
+        run: |
+          python3 tools/replay.py --out output/handoff.json
+          diff -u examples/handoff.json output/handoff.json
+      - name: Build and verify the candidate
+        run: python3 main.py build --handoff output/handoff.json
+      - name: Retain candidate and diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-ci
+          path: output/
+          if-no-files-found: ignore

@@ -1,0 +1,25 @@
+{
+  "nand_model": "SIM-B",
+  "verified_profiles": [
+    {
+      "model": "SIM-A",
+      "checked_fields": 8
+    },
+    {
+      "model": "SIM-B",
+      "checked_fields": 8
+    }
+  ],
+  "port_manual_review": [
+    "irq.ack"
+  ],
+  "dma": {
+    "controller": "SIM-A",
+    "requirement": "R2",
+    "baseline_bytes": 4096,
+    "target_bytes": 8192,
+    "known_issues": [
+      "BUG-A17"
+    ]
+  }
+}
