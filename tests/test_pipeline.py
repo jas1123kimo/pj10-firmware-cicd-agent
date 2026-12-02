@@ -4,7 +4,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import advisor
 import main
@@ -59,13 +59,11 @@ class PipelineTests(unittest.TestCase):
             main.approve(run, trace["sha256"])
 
     def test_bad_model_response_goes_to_review(self):
-        bad = subprocess.CompletedProcess([], 0, stdout='{"action":"unknown"}')
-        real_run = subprocess.run
-
-        def run(cmd, **kwargs):
-            return bad if cmd[0] == "ollama" else real_run(cmd, **kwargs)
-
-        with patch("advisor.subprocess.run", side_effect=run):
+        sdk = MagicMock()
+        client = sdk.OpenAI.return_value.__enter__.return_value
+        client.responses.create.return_value.status = "completed"
+        client.responses.create.return_value.output_text = '{"action":"unknown"}'
+        with patch.dict("sys.modules", {"openai": sdk}), patch.dict("os.environ", {"OPENAI_API_KEY": "test-only"}):
             _, trace = self.build(model="demo-model")
         self.assertIn("advisor_error", trace["attempts"][0])
         self.assertEqual(trace["status"], "rolled_back")
@@ -73,10 +71,15 @@ class PipelineTests(unittest.TestCase):
     def test_supported_model_decision(self):
         evidence = {"stage": "test", "mismatch_count": 1,
                     "examples": [{"bytes": 8, "expected": 8, "actual": 0}]}
-        reply = subprocess.CompletedProcess([], 0, stdout=json.dumps({"action": "include_limit"}))
-        with patch("advisor.subprocess.run", return_value=reply) as call:
-            self.assertEqual(advisor.propose(evidence, 8, "model"), "include_limit")
-        self.assertIn('"actual": 0', call.call_args.kwargs["input"])
+        sdk = MagicMock()
+        client = sdk.OpenAI.return_value.__enter__.return_value
+        client.responses.create.return_value.status = "completed"
+        client.responses.create.return_value.output_text = '{"action":"include_limit"}'
+        with patch.dict("sys.modules", {"openai": sdk}), patch.dict("os.environ", {"OPENAI_API_KEY": "test-only"}):
+            self.assertEqual(advisor.propose(evidence, 8, "demo-model"), "include_limit")
+        request = client.responses.create.call_args.kwargs
+        self.assertEqual(request["model"], "demo-model")
+        self.assertEqual(json.loads(request["input"]), {"target_bytes": 8, "probe_result": evidence})
 
 
 if __name__ == "__main__":

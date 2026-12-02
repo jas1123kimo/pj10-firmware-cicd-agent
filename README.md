@@ -16,8 +16,19 @@ python3 -m unittest discover -s tests -v
 ## 三種結果
 
 - `python3 main.py build --scenario clean` 直接通過。
-- `python3 main.py build` 重現邊界錯誤、修正並驗證。可加 `--model MODEL`，讓已安裝的本機 Ollama 模型依同一份失敗紀錄選擇修正或交由工程師。模型只輸出結構化決定，Python 修改 C++。
+- `python3 main.py build` 重現邊界錯誤、修正並驗證。也可啟用下方的 GPT 模式，讓模型判讀同一筆失敗。
 - `python3 main.py build --scenario compile-error` 製造未定義符號。助理把本次選用的 binary 回復至已通過舊規格測試的 4096-byte 版本，回傳結束碼 1；原始碼及之前的執行結果均保留。
+
+## 用 GPT 分析失敗原因
+
+先在執行環境設定 `OPENAI_API_KEY`。在 GitHub Codespaces 可將金鑰設為同名的 secret。安裝官方 Python SDK 後執行：
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 main.py build --model gpt-4.1-mini
+```
+
+在 `advisor.py` 的 `propose()` 可以看到實際呼叫 `client.responses.create(...)` 的位置。當唯一失敗點是合法上限時，Python 把上限和測試摘要（輸入、預期值、實際值）送給 GPT。模型回傳 `include_limit` 或 `review`。前者讓 Python 修正比較式、重新編譯並驗證，後者交由工程師複核。API 呼叫失敗時，原因類別會寫入 `trace.json`，流程選用已驗證的基準版本。
 
 ## 人工核准與交付
 

@@ -133,7 +133,8 @@ def main():
     b.add_argument("--out", type=Path, default=Path("output"))
     b.add_argument("--handoff", type=Path, default=ROOT / "examples/handoff.json")
     b.add_argument("--scenario", choices=["boundary", "clean", "compile-error"], default="boundary")
-    b.add_argument("--model", help="optional local Ollama model")
+    b.add_argument("--model", nargs="?", const="gpt-4.1-mini", metavar="MODEL",
+                   help="use OpenAI for repair advice (default model: gpt-4.1-mini)")
     b.add_argument("--no-retry", action="store_true")
     a = commands.add_parser("approve")
     a.add_argument("run", type=Path)

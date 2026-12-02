@@ -1,0 +1,2 @@
+# Optional for OpenAI mode. The offline demo uses the standard library.
+openai>=2.0,<3
